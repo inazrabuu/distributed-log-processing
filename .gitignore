@@ -1,0 +1,7 @@
+loki-data/cache/*
+!/loki-data/cache/.gitkeep
+loki-data/chunks/*
+!loki-data/chunks/.gitkeep
+loki-data/index/*
+!loki-data/index/.gitkeep
+.DS_Store

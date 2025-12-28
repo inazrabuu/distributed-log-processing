@@ -1,0 +1,76 @@
+# This is the docker compose file for the application.
+version: '3.8'
+
+services:
+  ############################################################
+  # This will run 3 applications in parallel. This will simulate one application
+  # that is scaled out to 3 instances.
+  # Your task will be to capture the logs written in STDOUT by each application,
+  # parse them and then visualize using a visualization tool of your choice.
+  app1:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    volumes:
+      - ./pipe:/pipe
+  app2:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    volumes:
+      - ./pipe:/pipe
+  app3:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    volumes:
+      - ./pipe:/pipe
+  ############################################################
+  # Your code starts here.
+  ############################################################
+  parser:
+    build: 
+      context: ./parser
+      dockerfile: Dockerfile
+    container_name: parser
+    volumes:
+      - ./logs:/logs
+      - ./pipe:/pipe
+    networks:
+      - loki-net
+    depends_on:
+      - app1
+      - app2
+      - app3
+      - loki
+
+  loki:
+    image: grafana/loki:2.9.3
+    container_name: loki
+    command: -config.file=/etc/loki/local-config.yaml
+    volumes:
+      - ./parser/loki-config.yml:/etc/loki/local-config.yaml
+      - ./logs:/logs
+      - ./loki-data:/loki
+    networks:
+      - loki-net
+    ports:
+      - "3100:3100"
+
+  grafana:
+    image: grafana/grafana:10.2.2
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana
+    networks:
+      - loki-net
+    depends_on:
+      - loki
+
+volumes:
+  grafana-data:
+
+networks: 
+  loki-net:
